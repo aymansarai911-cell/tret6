@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>System Console — Simulation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap');
+  :root{
+    --bg:#05060a;
+    --text:#f5f5f5; /* أبيض */
+    --accent:#ff4d4d;
+    --muted:#999;
+  }
+  body{margin:0;background:linear-gradient(180deg,#0a0b10,#111826);color:var(--text);font-family:'Source Code Pro', monospace;display:flex;align-items:center;justify-content:center;height:100vh}
+  .screen{width:920px;max-width:96%;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.7)}
+  .header{display:flex;align-items:center;gap:8px;padding:12px 16px;background:rgba(255,255,255,0.05);color:var(--text)}
+  .dots{display:flex;gap:6px}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .dot.red{background:#ff5f56}
+  .dot.yellow{background:#ffbd2e}
+  .dot.green{background:#27c93f}
+  .terminal{padding:18px;min-height:420px;white-space:pre-wrap;line-height:1.45;font-size:15px;overflow:auto}
+  .status-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(255,255,255,0.05)}
+  .progress{height:12px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;flex:1}
+  .progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#4facfe,#00f2fe)}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.2);padding:8px 12px;border-radius:6px;color:var(--text);cursor:pointer}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.75);z-index:60;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
+  .overlay.show{visibility:visible;opacity:1}
+  .reveal-card{background:#1c1f2a;padding:28px;border-radius:12px;text-align:center;color:#fff;max-width:720px;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+  .reveal-card h1{margin:0 0 8px;font-size:1.6rem;color:var(--accent)}
+  .reveal-card p{color:#ddd;margin:10px 0 18px}
+  .reveal-card .ok{background:#4facfe;color:#001;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;border:none}
+  .muted{color:var(--muted);font-size:13px}
+  .danger{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+  <div class="screen">
+    <div class="header">
+      <div class="dots"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+      <div style="margin-left:8px;font-weight:700">SYSTEM CONSOLE — Simulation</div>
+    </div>
+
+    <div class="terminal" id="term">
+<span id="startLines">جاري تحميل بيئة التشغيل...
+فحص الشبكة المحلية... مكتمل
+تهيئة الجلسة... مكتمل
+
+> بدء تسلسل اختباري...
+</span>
+    </div>
+
+    <div class="status-bar">
+      <div class="muted">الحالة: <span id="state">تشغيل</span></div>
+      <div class="progress"><i id="prog"></i></div>
+      <div style="width:10px"></div>
+      <button class="btn" id="revealBtn">كشف الآن</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="reveal-card">
+      <h1>مفاجأة — مجرد مزحة!</h1>
+      <p>هذا الموقع لا يقوم بأي اختراق حقيقي ولا يطلب فدية. مجرد محاكاة للضحك فقط 🎭</p>
+      <button class="ok" id="okBtn">تم</button>
+    </div>
+  </div>
+
+<script>
+  const term = document.getElementById('term');
+  const prog = document.getElementById('prog');
+  const overlay = document.getElementById('overlay');
+  const revealBtn = document.getElementById('revealBtn');
+  const okBtn = document.getElementById('okBtn');
+  const stateSpan = document.getElementById('state');
+
+  const lines = [
+    'Connecting to subnet...',
+    'Bypassing firewall (sim)...',
+    'Listing processes...',
+    'Syncing with monitor server...',
+    'Encrypting files (sim) — 0%',
+    'Generating keys (sim)...',
+    'Sending lock signal (sim)...',
+    'Preparing message (sim)...'
+  ];
+
+  let percent = 0;
+  let lineIndex = 0;
+  let running = true;
+  let progInterval;
+
+  function append(text){
+    term.innerHTML += '\n' + text;
+    term.scrollTop = term.scrollHeight;
+  }
+
+  function startSequence(){
+    const lineTimer = setInterval(()=>{
+      if(!running) { clearInterval(lineTimer); return; }
+      if(lineIndex < lines.length){
+        append('> ' + lines[lineIndex]);
+        lineIndex++;
+      }
+    }, 900);
+
+    progInterval = setInterval(()=>{
+      if(!running) return;
+      percent += Math.floor(Math.random()*7)+4;
+      if(percent > 100) percent = 100;
+      prog.style.width = percent + '%';
+      if(Math.random() < 0.3) append('> Encrypting (sim) — ' + percent + '%');
+      if(percent >= 100){
+        append('\n=== Simulation finished ===');
+        clearInterval(progInterval);
+        stateSpan.textContent = 'انتهى';
+      }
+    }, 800);
+  }
+
+  startSequence();
+
+  const AUTO_REVEAL_SECONDS = 40;
+  const autoTimer = setTimeout(()=>{ showReveal() }, AUTO_REVEAL_SECONDS * 1000);
+
+  function showReveal(){
+    running = false;
+    clearInterval(progInterval);
+    overlay.classList.add('show');
+    stateSpan.textContent = 'كشف';
+    append('\n[INFO] كشف تلقائي بعد ' + AUTO_REVEAL_SECONDS + ' ثانية.');
+  }
+
+  revealBtn.addEventListener('click', ()=>{ clearTimeout(autoTimer); showReveal(); });
+  okBtn.addEventListener('click', ()=>{ overlay.classList.remove('show'); term.innerHTML += '\n[END] انتهت المحاكاة.'; });
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ clearTimeout(autoTimer); showReveal(); } });
+</script>
+</body>
+</html>
